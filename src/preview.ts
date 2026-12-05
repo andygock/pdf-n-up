@@ -195,7 +195,7 @@ export const createPreviewController = (
       if (current()) {
         releaseDocument();
         const message = error instanceof Error ? error.message : String(error);
-        elements.previewError.textContent = `${message} The PDF is still available to open or download.`;
+        elements.previewError.textContent = message;
         elements.previewError.hidden = false;
         elements.retryPreviewButton.hidden = false;
       }

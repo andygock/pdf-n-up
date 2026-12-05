@@ -12,11 +12,13 @@ export function createArchive(outputs: ConversionResult[]) {
     );
   const files: Record<string, Uint8Array> = {};
   for (const [index, output] of outputs.entries()) {
-    const name =
-      output.filename.replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 160) ||
-      "document.pdf";
+    const stem = output.filename
+      .replace(/\.pdf$/i, "")
+      .replace(/[^a-zA-Z0-9._ -]/g, "_")
+      .slice(0, 156);
     // Prefixes avoid collisions and prevent user filenames becoming ZIP paths.
-    files[`${String(index + 1).padStart(3, "0")}_${name}`] = output.bytes;
+    files[`${String(index + 1).padStart(3, "0")}_${stem || "document"}.pdf`] =
+      output.bytes;
   }
   return zipSync(files, { level: 0 });
 }

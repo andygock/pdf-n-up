@@ -15,10 +15,11 @@ export function Help({ view }: { view: View }) {
             <h2>Choose your pages</h2>
             <p>
               Choose a PDF, JPEG or PNG, then use Pages to repeat one page or
-              arrange sequential pages. Encrypted, password-protected and
-              malformed files are rejected. Images become a single page at 96
+              arrange sequential pages. Encrypted, password-protected, malformed
+              and layered PDFs are rejected. Images become a single page at 96
               pixels per inch; use copy dimensions to set their printed size.
-              Image resolution metadata is ignored.
+              Image resolution metadata is ignored. JPEGs are embedded without
+              EXIF, XMP or IPTC metadata.
             </p>
           </article>
 

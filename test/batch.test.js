@@ -97,9 +97,11 @@ test("ZIP entries have unique safe names and preserve all PDF bytes", async () =
   const archive = createArchive([
     { filename: "../same.pdf", bytes },
     { filename: "../same.pdf", bytes },
+    { filename: `${"a".repeat(170)}.pdf`, bytes },
   ]);
   const files = unzipSync(archive);
-  assert.equal(Object.keys(files).length, 2);
+  assert.equal(Object.keys(files).length, 3);
+  assert.ok(files[`003_${"a".repeat(156)}.pdf`]);
   for (const [name, content] of Object.entries(files)) {
     assert.ok(!name.includes("/"));
     assert.deepEqual(content, bytes);

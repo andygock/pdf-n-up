@@ -18,7 +18,7 @@ Demo: <https://pdfnup.gock.net/>
 - Choose a repeat page visually with eight thumbnails at a time, loaded only while Pages is open; Apply pages commits page settings together
 - Repeat mode accepts a total quantity, leaving unused final cells blank or filling them with extra copies
 - Multi-sheet canvas previews include sheet navigation and per-sheet measurements
-- Rejects encrypted, password-protected, malformed files
+- Rejects encrypted, password-protected, malformed and layered PDFs
 - Accepts PDF, JPEG and PNG files up to 50 MB, subject to the browser's available memory
 - Supports 2-up (2×1), 4-up (2×2), 8-up (4×2), 9-up (3×3) and 16-up (4×4)
 - Supports custom grids with up to 20 rows or columns and 100 copies per sheet
@@ -52,6 +52,10 @@ Demo: <https://pdfnup.gock.net/>
 Interactive PDF features are outside the current imposition pipeline. Links,
 annotations and form controls are not copied to the output, although their
 visible appearances may remain part of the page content.
+
+Export layered documents as flattened PDFs with the intended layers visible before
+converting. Cropping or using a smaller TrimBox can leave hidden artwork recoverable
+in the generated PDF. Remove sensitive content in a PDF editor before sharing.
 
 Sequential mode preserves the order of entered ranges (for example `3-6, 1`).
 The first selected page determines source-sized or expanded output paper. Mixed
@@ -87,9 +91,10 @@ Escape clears the measurement. The readout and controls wrap on smaller screens.
 
 Settings remain editable during generation. The previous successful preview stays
 visible until the latest settings finish; it is labelled as previous output and
-the app's save/open actions wait for an up-to-date result. Cancelling retains the
-source for retry. A rejected replacement preserves the current document. Replacing
-a document resets its page range and quantity while retaining layout preferences.
+uses a canvas without the native PDF toolbar. Save and open actions wait for an
+up-to-date result. Cancelling retains the source for retry. A rejected replacement
+preserves the current document. Replacing a document resets its page range and
+quantity while retaining layout preferences.
 
 ## How the layout works
 
@@ -134,6 +139,9 @@ JPEG and PNG images are embedded as a single PDF page at 96 pixels per inch,
 with transparency preserved for PNG. Image resolution metadata is ignored. Use
 the copy width/height controls to choose an exact printed size. Multiple files
 create separate PDFs in the existing batch/ZIP workflow.
+
+JPEG conversion preserves compressed image data and colour information while
+discarding EXIF, XMP, IPTC, comments and embedded JFIF thumbnails.
 
 ## Use the app
 

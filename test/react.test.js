@@ -12,6 +12,7 @@ import { ConversionOptions } from "../src/ConversionOptions.tsx";
 import { createConversionEngine } from "../src/conversion.ts";
 import { LAYOUTS } from "../src/geometry.ts";
 import { Modal } from "../src/Modal.tsx";
+import { OutputPanel } from "../src/OutputPanel.tsx";
 import { PageOptions } from "../src/PageOptions.tsx";
 import { Preview } from "../src/Preview.tsx";
 import { SpacingInput } from "../src/SpacingInput.tsx";
@@ -75,10 +76,27 @@ const file = async (width = 100, height = 200) => {
   });
 };
 
-test("edits during generation coalesce and keep the last valid preview", async () => {
+test("edits during generation coalesce and keep the last preview without a save or print toolbar", async () => {
   const app = await mountConversion();
+  const resizeObserver = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  let root;
+  const render = () =>
+    createElement(OutputPanel, {
+      current: app.value.outputCurrent,
+      output: app.value.output,
+      openOutput: app.value.openOutput,
+      active: false,
+    });
   try {
     await act(async () => app.value.selectFiles([await file()]));
+    await act(() => {
+      root = create(render());
+    });
+    assert.ok(root.container.querySelector("iframe"));
     const previous = app.value.output;
     const request = app.worker.request.bind(app.worker);
     const settings = [];
@@ -105,6 +123,11 @@ test("edits during generation coalesce and keep the last valid preview", async (
     assert.equal(app.value.output, previous);
     assert.equal(app.value.outputCurrent, false);
     assert.equal(app.value.options.gutterMm, 7);
+    await act(() => root.update(render()));
+    assert.equal(root.container.querySelector("iframe"), null);
+    assert.ok(root.container.querySelector("canvas"));
+    assert.ok(root.container.querySelector("#openOutputButton").disabled);
+    assert.ok(root.container.querySelector("#downloadOutputButton").disabled);
     await act(async () => {
       release();
       await Promise.all([first, second]);
@@ -114,7 +137,15 @@ test("edits during generation coalesce and keep the last valid preview", async (
     assert.equal(settings[1].gutterMm, 7);
     assert.equal(app.value.outputCurrent, true);
     assert.notEqual(app.value.output, previous);
+    await act(() => root.update(render()));
+    assert.ok(root.container.querySelector("iframe"));
+    assert.equal(
+      root.container.querySelector("#downloadOutputButton").disabled,
+      false,
+    );
   } finally {
+    if (root) await act(() => root.unmount());
+    globalThis.ResizeObserver = resizeObserver;
     await app.close();
   }
 });

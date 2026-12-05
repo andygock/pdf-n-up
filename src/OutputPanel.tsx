@@ -37,7 +37,9 @@ export function OutputPanel({
         page: Math.min(selection.page, pageCount),
       }));
   }, [output, pageCount]);
-  const nativeViewer = navigator.pdfViewerEnabled === true;
+  // The built-in toolbar can save or print independently of the app buttons.
+  const nativeViewer =
+    navigator.pdfViewerEnabled === true && (!output || current);
   return (
     <article
       className={`${ui.panel} ${styles.outputPanel} ${output ? styles.hasOutput : ""}`}

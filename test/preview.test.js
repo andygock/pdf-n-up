@@ -173,7 +173,7 @@ test("preview timeout destroys the task and leaves output available for retry", 
   await controller.render();
   assert.equal(lib.stats.destroyed, 1);
   assert.equal(currentOutput.url, "blob:available");
-  assert.match(elements.previewError.textContent, /still available/);
+  assert.match(elements.previewError.textContent, /Preview exceeded/);
   assert.equal(elements.retryPreviewButton.hidden, false);
   lib = library();
   await controller.render();

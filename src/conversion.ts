@@ -22,6 +22,7 @@ import {
   MAX_OUTPUT_SHEETS,
   parsePageRange,
 } from "./imposition.ts";
+import { stripJpegMetadata } from "./jpeg.ts";
 import { rotateOutputSheet } from "./output-rotation.ts";
 import { getSourceFormat, hasImageSignature } from "./source-format.ts";
 import type {
@@ -126,7 +127,7 @@ export const createConversionEngine = (pdfLib: typeof PDFLib) => {
           const document = await pdfLib.PDFDocument.create();
           const image = await (format === "png"
             ? document.embedPng(bytes)
-            : document.embedJpg(bytes));
+            : document.embedJpg(stripJpegMetadata(bytes)));
           // Raster files have no reliable physical page size. Use 96 pixels
           // per inch; existing copy dimensions can override this print size.
           const width = image.width * (72 / 96);
@@ -176,6 +177,10 @@ export const createConversionEngine = (pdfLib: typeof PDFLib) => {
         );
       }
       if (!pageCount) throw new Error("The PDF contains no pages.");
+      if (document.catalog.has(pdfLib.PDFName.of("OCProperties")))
+        throw new Error(
+          "PDFs with layers are not supported. Export a flattened copy with only the intended layers visible, then select it here.",
+        );
       return selectPage(document, { name, size }, 1);
     },
 
@@ -305,7 +310,7 @@ export const createConversionEngine = (pdfLib: typeof PDFLib) => {
                 1e-7)
         )
           warnings.add(
-            `Source page ${pageNumber} has insufficient available bleed for the requested ${options.bleedMm} mm. Only existing artwork within its BleedBox and MediaBox is copied.`,
+            `Source page ${pageNumber} has insufficient available bleed for the requested ${options.bleedMm} mm. Visible bleed is limited to existing artwork within its BleedBox and MediaBox.`,
           );
         const page = original.document.getPage(pageNumber - 1);
         // Missing /Contents is valid for a blank PDF page. Avoid asking pdf-lib
@@ -318,6 +323,16 @@ export const createConversionEngine = (pdfLib: typeof PDFLib) => {
           embeddedPages.set(pageNumber, null);
           return [];
         }
+        const media = page.getMediaBox();
+        if (
+          artwork.x > media.x ||
+          artwork.y > media.y ||
+          artwork.x + artwork.width < media.x + media.width ||
+          artwork.y + artwork.height < media.y + media.height
+        )
+          warnings.add(
+            "Artwork outside the crop can still be recovered from the exported PDF. Remove sensitive content in a PDF editor before sharing.",
+          );
         return [{ pageNumber, page, cropBox: artwork }];
       });
       // One embedding call shares pdf-lib's resource copier across source pages,

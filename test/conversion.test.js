@@ -24,6 +24,63 @@ const load = async (bytes) => {
 const outputPage = async (result) =>
   (await pdfLib.PDFDocument.load(result.bytes)).getPage(0);
 
+test("PDF layers are rejected before a document can be converted", async () => {
+  const name = pdfLib.PDFName.of;
+  await assert.rejects(
+    load(
+      await fixture((page, document) => {
+        const layer = document.context.register(
+          document.context.obj({
+            Type: name("OCG"),
+            Name: pdfLib.PDFString.of("Draft"),
+          }),
+        );
+        document.catalog.set(
+          name("OCProperties"),
+          document.context.obj({
+            OCGs: [layer],
+            D: { OFF: [layer] },
+          }),
+        );
+        page.drawText("Visible text");
+        page.node
+          .Resources()
+          .set(name("Properties"), document.context.obj({ Draft: layer }));
+        page.pushOperators(
+          pdfLib.PDFOperator.of("BDC", [name("OC"), name("Draft")]),
+        );
+        page.drawText("Hidden draft");
+        page.pushOperators(pdfLib.PDFOperator.of("EMC"));
+      }),
+    ),
+    /PDFs with layers are not supported/,
+  );
+});
+
+test("output warns about recoverable artwork when CropBox or TrimBox clips the page", async () => {
+  const { engine } = await load(
+    await fixture((page, document) => {
+      page.drawText("Page one");
+      page.setTrimBox(0, 0, 80, 100);
+      const second = document.addPage([100, 200]);
+      second.drawText("Page two");
+      second.setCropBox(0, 0, 80, 100);
+    }),
+  );
+  const warning = /Artwork outside the crop can still be recovered/;
+  assert.doesNotMatch(
+    (await engine.generate(options)).warnings.join(" "),
+    warning,
+  );
+  for (const settings of [
+    { sourceBox: "trim" },
+    { mode: "sequence", pageRange: "1-2" },
+  ]) {
+    const output = await engine.generate({ ...options, ...settings });
+    assert.match(output.warnings.join(" "), warning);
+  }
+});
+
 test("valid blank pages with absent or empty Contents convert successfully", async () => {
   for (const configure of [
     () => {},

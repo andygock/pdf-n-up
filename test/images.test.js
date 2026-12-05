@@ -73,6 +73,45 @@ test("image validation rejects mismatched headers, malformed images and cancelle
   );
 });
 
+test("JPEG output preserves the compressed image and removes private metadata", async () => {
+  const original = await readFile(new URL("fixtures/red.jpg", import.meta.url));
+  const segment = (marker, payload) =>
+    Buffer.concat([
+      Buffer.from([0xff, marker, 0, payload.length + 2]),
+      payload,
+    ]);
+  const jfif = Buffer.concat([
+    original.subarray(6, 18),
+    Buffer.from([1, 1, 10, 20, 30]),
+  ]);
+  const bytes = Uint8Array.from(
+    Buffer.concat([
+      original.subarray(0, 2),
+      segment(0xe0, jfif),
+      segment(0xe1, Buffer.from("Exif\0\0example metadata")),
+      segment(0xed, Buffer.from("Photoshop 3.0\0example metadata")),
+      original.subarray(20, -2),
+      segment(0xfe, Buffer.from("comment after the image scan")),
+      original.subarray(-2),
+      Buffer.from("trailing data"),
+    ]),
+  );
+  const engine = createConversionEngine(pdfLib);
+  await engine.load(bytes, { name: "photo.jpg", size: bytes.length });
+  const output = await engine.generate(DEFAULT_OPTIONS);
+  const document = await pdfLib.PDFDocument.load(output.bytes);
+  const image = document.context
+    .enumerateIndirectObjects()
+    .find(
+      ([, object]) =>
+        object instanceof pdfLib.PDFRawStream &&
+        object.dict.get(pdfLib.PDFName.of("Filter"))?.toString() ===
+          "/DCTDecode",
+    )?.[1];
+  assert.ok(image);
+  assert.deepEqual(Buffer.from(image.getContents()), original);
+});
+
 test("mixed PDF and image batches produce separate PDFs and continue after an invalid image", async () => {
   const document = await pdfLib.PDFDocument.create();
   document.addPage([72, 36]);
